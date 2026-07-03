@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>커피 CBTI · 22커피 × 의식문화취향 6색 분배</title>
+<style>
+  :root{--bg:#EFEBE3;--paper:#FBF9F4;--ink:#1E1B17;--sub:#8A8278;--line:#E2DCD0;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#E7E2D7;color:var(--ink);padding:26px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1340px;margin:0 auto;}
+  .brand{font-size:11px;letter-spacing:3px;font-weight:800;color:#9A6B4F;}
+  h1{font-size:25px;font-weight:800;letter-spacing:-.5px;margin:4px 0 6px;}
+  .sub{color:var(--sub);font-size:13.5px;margin-bottom:6px;}
+  .legend{font-size:11.5px;color:var(--sub);margin-bottom:18px;}
+  .board{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;}
+  @media(max-width:1100px){.board{grid-template-columns:repeat(3,1fr);}}
+  @media(max-width:680px){.board{grid-template-columns:repeat(2,1fr);}}
+  .col{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.07);display:flex;flex-direction:column;}
+  .chead{padding:14px 13px 12px;color:#fff;}
+  .chead .nm{font-size:16px;font-weight:800;}
+  .chead .vk{font-size:11px;opacity:.92;margin-top:3px;line-height:1.4;}
+  .chead .tg{font-size:10.5px;opacity:.8;margin-top:6px;}
+  .chead .ct{float:right;font-size:12px;font-weight:800;background:rgba(255,255,255,.22);border-radius:20px;padding:2px 9px;}
+  .cards{padding:10px;display:flex;flex-direction:column;gap:9px;flex:1;}
+  .cd{background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 11px;position:relative;}
+  .cd .code{font-size:14px;font-weight:800;letter-spacing:-.3px;}
+  .cd .nm{font-size:11.5px;color:#3a342d;margin:1px 0 5px;}
+  .cd .note{font-size:11px;color:var(--sub);line-height:1.45;}
+  .cd .why{font-size:10.5px;font-weight:700;margin-top:6px;display:inline-block;padding:2px 7px;border-radius:6px;}
+  .anchor{position:absolute;top:9px;right:9px;font-size:10px;}
+  .foot{margin-top:18px;font-size:11.5px;color:var(--sub);line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">STAY WITH COFFEE · COFFEE CBTI</div>
+  <h1>22 커피 × 의식문화취향 6색 분배</h1>
+  <div class="sub">Q2(의식·문화취향) 6색을 단일 축으로, 커피를 6개 항목에 분배했습니다. (첨부 매칭표 반영 — 일부는 여러 항목에 중복 배치)</div>
+  <div class="legend">⚓ = 원안 Q2 직접 매핑(앵커) · <b style="color:#B5604B">⇄ = 중복 배치</b>(S2·G4·CR4-1) · 분포 4·4·5·4·4·5 (총 26칸 / 고유 23종)</div>
+  <div class="board" id="board"></div>
+  <div class="foot" id="foot"></div>
+</div>
+<script>
+const COLS=[
+ {key:'magic',nm:'🟣 마젠타 · 마법적',color:'#B23A8E',vk:'생존 · 자연 · 신비 · 예술',tg:'작가 · 프리랜서 · 아티스트',
+  beans:[
+   {code:'E2',nm:'에티오피아 구지 카보닉',note:'샴페인 같은 환상적 풍미, 독특한 경험',why:'실험적·환상',anchor:1},
+   {code:'E3',nm:'에티오피아 아리차 내추럴',note:'베리 산미·캔디 단맛(복숭아·살구·자스민·만다린)',why:'몽환적 내추럴'},
+   {code:'S3',nm:'자청비의 농원 블렌딩',note:'베리+핵과일 복합, 진득한 과일 단맛',why:'제주 신화 서사'},
+   {code:'S7',nm:'곶자왈의 심연 블렌드',note:'숲 원시림 스모키, 강렬한 바디',why:'원시림·야성'},
+  ]},
+ {key:'red',nm:'🔴 레드 · 영웅적',color:'#C0392B',vk:'열정 · 용기 · 모험 · 에너지',tg:'캠핑 · 아웃도어 · 축제',
+  beans:[
+   {code:'K3',nm:'케냐 엠부 쿠시엔다 AA',note:'강렬하고 파워풀한 산미와 에너지',why:'파워풀 산미',anchor:1},
+   {code:'E3-1',nm:'에티오피아 아라차 워시드',note:'강한 로스팅·강한 개성, 확실한 카페인',why:'액티브·강렬'},
+   {code:'S2',nm:'뮤즈 텐저린 블렌딩',note:'제주 천혜향의 상큼함, 베리의 스윗함',why:'상큼·발랄',dup:1},
+   {code:'K7',nm:'케냐 니에리 레드마운틴',note:'초콜릿+흑당의 쌉쌀하고 달콤한 여운',why:'케냐 강렬·묵직'},
+  ]},
+ {key:'blue',nm:'🔵 블루 · 전통적',color:'#2C5F9E',vk:'질서 · 안정 · 고전 · 책임',tg:'시니어 · 종교인 · 힐링족',
+  beans:[
+   {code:'CR4-1',nm:'코스타리카 오르티즈',note:'깊은 고소함과 안정적 품질',why:'안정·검증',anchor:1,dup:1},
+   {code:'CR4',nm:'코스타리카 따라주',note:'엄격한 등급 워시드, 정교·밸런스·신뢰',why:'정교·안정'},
+   {code:'B5',nm:'브라질 산타이네스',note:'구운 캐슈넛의 고소함, 부드러운 텍스처',why:'편안·친숙'},
+   {code:'C5-0',nm:'콜롬비아 디카페인',note:'고소한 견과류, 진한 단맛 여운',why:'고소·안정'},
+   {code:'G4',nm:'과테말라 와이칸',note:'땅콩버터 단맛, 질서 정연한 편안함',why:'질서',dup:1},
+  ]},
+ {key:'orange',nm:'🟠 오렌지 · 합리적',color:'#E0822E',vk:'이성 · 성취 · 실용 · 효율',tg:'IT · AI · 디지털노마드',
+  beans:[
+   {code:'C1',nm:'콜롬비아 핑크버본',note:'완벽한 클린컵과 최고급 가치의 성취감',why:'클린컵·엘리트',anchor:1},
+   {code:'E3-0',nm:'에티오피아 디카페인',note:'화사한 베리 향, 농익은 핵과일 단맛',why:'실용적 선택'},
+   {code:'G4',nm:'과테말라 와이칸',note:'땅콩버터 단맛, 질서 정연한 편안함',why:'실용·효율',dup:1},
+   {code:'CR4-1',nm:'코스타리카 오르티즈',note:'깊은 고소함과 안정적 품질',why:'검증·효율',dup:1},
+  ]},
+ {key:'green',nm:'🟢 그린 · 생태적',color:'#4E9A52',vk:'생태 · 다양성 · 소통 · 나눔',tg:'로컬커뮤니티 · 노마드',
+  beans:[
+   {code:'G2',nm:'과테말라 소코로 게이샤',note:'다양성을 바탕으로 한 좋은 밸런스',why:'다양성·로컬',anchor:1},
+   {code:'S1',nm:'탐라도다 에필로그',note:'은은한 꽃향기와 맑고 깨끗함',why:'제주 탐라·정갈'},
+   {code:'E1',nm:'에티오피아 코케 워시드',note:'다양한 향미 싱글오리진, 대화에 어울림',why:'소통·다채'},
+   {code:'E1-1',nm:'에티오피아 아르베고나 보체사 워시드',note:'베르가못·플로럴·오렌지·살구',why:'다채·소통'},
+  ]},
+ {key:'yellow',nm:'🟡 옐로우 · 통합적',color:'#C9A41E',vk:'통합 · 초월 · 자율 · 일미',tg:'내면성장 · 초월명상가',
+  beans:[
+   {code:'C2',nm:'콜롬비아 캄포 에르모소',note:'무산소 발효의 실험적·창의적 지평',why:'실험·초월',anchor:1},
+   {code:'C7',nm:'콜롬비아 카우카 워시드',note:'다크초콜릿·와인 뉘앙스, 깊은 여운·복합 바디',why:'복합·몰입'},
+   {code:'I7',nm:'인도네시아 만델링',note:'원초적 흙향, 중후한 개성·깊은 내면',why:'깊은 내면·통찰'},
+   {code:'S4',nm:'스테이위드피스 블렌드',note:'꽃·견과·초콜릿의 완벽한 조화, 부드러운 여운',why:'피스·하나됨'},
+   {code:'S2',nm:'뮤즈 텐저린 블렌딩',note:'제주 천혜향의 상큼함, 베리의 스윗함',why:'제주·다채',dup:1},
+  ]},
+];
+const board=document.getElementById('board');
+let total=0;
+board.innerHTML=COLS.map(c=>{
+ total+=c.beans.length;
+ const cards=c.beans.map(b=>
+   '<div class="cd">'+(b.anchor?'<span class="anchor">⚓</span>':'')+
+   '<div class="code">'+b.code+(b.dup?' <span style="font-size:10px;font-weight:800;color:#B5604B;" title="여러 항목에 중복 배치">⇄</span>':'')+'</div>'+
+   '<div class="nm">'+b.nm+'</div>'+
+   '<div class="note">'+b.note+'</div>'+
+   '<span class="why" style="background:'+c.color+'1f;color:'+c.color+'">'+b.why+'</span>'+
+   '</div>').join('');
+ return '<div class="col">'+
+   '<div class="chead" style="background:'+c.color+'"><span class="ct">'+c.beans.length+'</span>'+
+   '<div class="nm">'+c.nm+'</div><div class="vk">'+c.vk+'</div><div class="tg">'+c.tg+'</div></div>'+
+   '<div class="cards">'+cards+'</div></div>';
+}).join('');
+document.getElementById('foot').textContent='첨부 매칭표 반영 · 총 '+total+'칸 (고유 23종) · S2(레드·옐로우), G4(블루·오렌지), CR4-1(블루·오렌지)은 두 항목에 중복 배치 · 그린에 E1-1 추가.';
+</script>
+</body>
+</html>

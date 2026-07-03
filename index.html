@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STAY WITH COFFEE · 컬러 시스템 뷰어</title>
+<style>
+  :root{--bg:#EFEBE3;--paper:#FBF9F4;--ink:#1E1B17;--sub:#8A8278;--line:#D8D2C6;--accent:#9A6B4F;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#E7E2D7;color:var(--ink);display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+  header{background:#241812;color:#F6F3EC;padding:14px 22px 0;flex:0 0 auto;box-shadow:0 6px 20px rgba(0,0,0,.15);z-index:5;}
+  .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+  .brand{font-size:11px;letter-spacing:3px;font-weight:800;color:#C9A98F;}
+  .ttl{font-size:16px;font-weight:800;}
+  .ttl small{font-size:11px;font-weight:500;color:#BDB3A6;margin-left:6px;}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;}
+  .tab{background:#3a2c22;color:#D8CFC4;border:none;font-family:inherit;font-size:13px;font-weight:700;
+       padding:11px 16px;border-radius:12px 12px 0 0;cursor:pointer;transition:.13s;display:flex;align-items:center;gap:8px;}
+  .tab:hover{background:#4a382c;color:#fff;}
+  .tab.on{background:var(--bg);color:var(--ink);}
+  .tab .n{width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;}
+  .tab.on .n{background:var(--accent);color:#fff;}
+  .stage{flex:1 1 auto;position:relative;background:var(--bg);}
+  iframe{position:absolute;inset:0;width:100%;height:100%;border:none;background:var(--bg);}
+  .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;}
+  .openbtn{margin-left:auto;font-size:11.5px;font-weight:700;color:#C9A98F;text-decoration:none;background:#3a2c22;padding:8px 12px;border-radius:10px;align-self:center;}
+  .openbtn:hover{background:#4a382c;color:#fff;}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <span class="brand">STAY WITH COFFEE</span>
+    <span class="ttl">컬러 시스템 뷰어<small>버튼을 눌러 5개 자료를 전환하세요</small></span>
+    <a class="openbtn" id="openNew" href="#" target="_blank">새 탭에서 열기 ↗</a>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<div class="stage">
+  <div class="loading" id="loading">불러오는 중…</div>
+  <iframe id="frame" title="viewer"></iframe>
+</div>
+<script>
+const ITEMS=[
+ {n:'1',label:'22커피 × 6색 분배',file:'SWC_CBTI_22_distribution.html'},
+ {n:'2',label:'향미 컬러시스템 전체',file:'SWC_flavor_system_master.html'},
+ {n:'3',label:'가공 × 의식취향 연계',file:'SWC_processing_consciousness_link.html'},
+ {n:'4',label:'22종 × 향미×배전 매트릭스',file:'SWC_full_bean_mapping.html'},
+ {n:'5',label:'설문·취향찾기 서비스',file:'SWC_taste_finder_service.html'},
+];
+const tabs=document.getElementById('tabs');
+const frame=document.getElementById('frame');
+const loading=document.getElementById('loading');
+const openNew=document.getElementById('openNew');
+tabs.innerHTML=ITEMS.map((it,i)=>'<button class="tab'+(i===0?' on':'')+'" data-i="'+i+'"><span class="n">'+it.n+'</span>'+it.label+'</button>').join('');
+function select(i){
+  document.querySelectorAll('.tab').forEach((t,j)=>t.classList.toggle('on',j===i));
+  loading.style.display='flex';
+  frame.src=ITEMS[i].file;
+  openNew.href=ITEMS[i].file;
+}
+frame.addEventListener('load',()=>{loading.style.display='none';});
+tabs.querySelectorAll('.tab').forEach(t=>t.onclick=()=>select(+t.dataset.i));
+select(0);
+</script>
+</body>
+</html>

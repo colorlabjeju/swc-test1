@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>전체 원두 매트릭스 매핑 · 추이 분석</title>
+<style>
+  :root{--bg:#EFEBE3;--paper:#FBF9F4;--ink:#1E1B17;--sub:#8A8278;--line:#E2DCD0;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#E7E2D7;color:var(--ink);padding:26px;line-height:1.5;}
+  .wrap{max-width:1080px;margin:0 auto;}
+  .brand{font-size:11px;letter-spacing:3px;font-weight:800;color:#9A6B4F;}
+  h1{font-size:23px;font-weight:800;letter-spacing:-.5px;margin:4px 0 6px;}
+  .sub{color:var(--sub);font-size:13px;margin-bottom:14px;}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.07);margin-bottom:16px;overflow-x:auto;}
+  .toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;align-items:center;}
+  .tb{font-size:12px;font-weight:700;padding:7px 13px;border-radius:20px;border:1.5px solid var(--line);background:#fff;cursor:pointer;}
+  .tb.on{background:var(--ink);color:#F6F3EC;border-color:var(--ink);}
+  .stage{position:relative;width:730px;height:432px;margin:0 auto;}
+  .lbl{position:absolute;font-size:10.5px;font-weight:700;text-align:right;}
+  .mh{position:absolute;font-size:10px;color:var(--sub);font-weight:700;text-align:center;width:82px;}
+  .band{position:absolute;font-size:9px;font-weight:800;letter-spacing:1px;color:var(--sub);}
+  .cell{position:absolute;width:81px;height:37px;border-radius:3px;}
+  .dot{position:absolute;width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transform:translate(-50%,-50%);z-index:6;display:flex;align-items:center;justify-content:center;font-size:7.5px;font-weight:800;color:#fff;cursor:default;transition:.2s;}
+  .legend{display:flex;gap:13px;flex-wrap:wrap;font-size:11.5px;color:var(--sub);margin-top:12px;}
+  .lg{display:inline-flex;align-items:center;gap:5px;} .lg .d{width:11px;height:11px;border-radius:50%;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr;}}
+  .stat{font-size:12.5px;}
+  .stat .bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:5px 0 12px;}
+  .stat .bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:10.5px;font-weight:700;}
+  .ttl{font-size:13px;font-weight:800;margin-bottom:8px;}
+  .note{font-size:12.5px;color:#55504A;line-height:1.7;}
+  .note b{color:var(--ink);}
+  .tag{display:inline-block;font-size:10px;font-weight:800;padding:1px 7px;border-radius:5px;background:#EDE7DB;margin:1px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">STAY WITH COFFEE · 원두 매핑 · 추이 분석</div>
+  <h1>전체 22종 × 향미×배전 매트릭스</h1>
+  <div class="sub">각 원두를 실제 향미·배전 좌표에 찍었습니다. 색 모드를 바꿔 의식취향·가공방법·배전 관점으로 분포를 보세요.</div>
+
+  <div class="card">
+    <div class="toolbar">
+      <span style="font-size:12px;font-weight:700;">색 기준</span>
+      <button class="tb on" data-m="cons">의식취향</button>
+      <button class="tb" data-m="proc">가공방법</button>
+      <button class="tb" data-m="roast">배전 밴드</button>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="ttl">분포 통계</div>
+      <div class="stat" id="stats"></div>
+    </div>
+    <div class="card">
+      <div class="ttl">추이 분석</div>
+      <div class="note" id="analysis"></div>
+    </div>
+  </div>
+</div>
+<script>
+const L=[86,77,67,55,44,34,25], S=[32,48,62,55,47,40,33];
+const hsl=(h,r)=>'hsl('+h+','+S[r-1]+'%,'+L[r-1]+'%)';
+const ROWS=[
+ {ko:'베리/그레이프',h:274},{ko:'스톤프루트',h:348},{ko:'말린 과일',h:18},
+ {ko:'트로피컬',h:34},{ko:'시트러스(감귤)',h:74},{ko:'플로럴',h:320},
+ {ko:'스위트 슈가',h:46},{ko:'너티',h:26},{ko:'그레인',h:92},{ko:'초콜리티',h:22},
+];
+// bean data: code, row, col, cons, proc
+const C={magenta:'#B23A8E',red:'#C0392B',blue:'#2C5F9E',orange:'#E0822E',green:'#4E9A52',yellow:'#C9A41E'};
+const PC={washed:'#2C5F9E',natural:'#9A5A3A',anaer:'#C9A41E',blend:'#B5604B',decaf:'#7C7468',other:'#555'};
+const BEANS=[
+ {c:'E3',r:0,k:2,cons:'magenta',proc:'natural'},
+ {c:'E2',r:0,k:1,cons:'magenta',proc:'anaer'},
+ {c:'S3',r:1,k:2,cons:'magenta',proc:'blend'},
+ {c:'E3-0',r:1,k:2,cons:'orange',proc:'decaf'},
+ {c:'G2',r:3,k:1,cons:'green',proc:'washed'},
+ {c:'C2',r:3,k:1,cons:'yellow',proc:'anaer'},
+ {c:'S2',r:4,k:1,cons:'green',proc:'blend'},
+ {c:'K3',r:4,k:2,cons:'red',proc:'washed'},
+ {c:'E1',r:4,k:1,cons:'green',proc:'washed'},
+ {c:'S1',r:5,k:1,cons:'green',proc:'blend'},
+ {c:'C1',r:5,k:2,cons:'orange',proc:'washed'},
+ {c:'E3-1',r:5,k:2,cons:'red',proc:'washed'},
+ {c:'G4',r:6,k:4,cons:'blue',proc:'washed'},
+ {c:'B5',r:7,k:4,cons:'blue',proc:'natural'},
+ {c:'S4',r:7,k:4,cons:'yellow',proc:'blend'},
+ {c:'C5-0',r:7,k:4,cons:'orange',proc:'decaf'},
+ {c:'CR4-1',r:7,k:4,cons:'blue',proc:'washed'},
+ {c:'CR4',r:7,k:5,cons:'blue',proc:'washed'},
+ {c:'S7',r:8,k:6,cons:'magenta',proc:'blend'},
+ {c:'I7',r:9,k:6,cons:'yellow',proc:'other'},
+ {c:'K7',r:9,k:6,cons:'red',proc:'washed'},
+ {c:'C7',r:9,k:6,cons:'yellow',proc:'washed'},
+];
+const OX=120,OY=30,CW=82,CH=39;
+const stage=document.getElementById('stage');
+let html='';
+['LIGHT','','','MEDIUM','','DARK',''].forEach((b,i)=>{if(b)html+='<div class="band" style="left:'+(OX+i*CW)+'px;top:2px;">'+b+'</div>';});
+for(let r=1;r<=7;r++)html+='<div class="mh" style="left:'+(OX+(r-1)*CW)+'px;top:14px;">'+r+'</div>';
+ROWS.forEach((row,i)=>{
+  html+='<div class="lbl" style="left:0;top:'+(OY+i*CH+12)+'px;width:'+(OX-8)+'px;">'+row.ko+'</div>';
+  for(let r=1;r<=7;r++)html+='<div class="cell" style="left:'+(OX+(r-1)*CW)+'px;top:'+(OY+i*CH)+'px;background:'+hsl(row.h,r)+'"></div>';
+});
+stage.innerHTML=html;
+// jitter for overlapping dots (per cell)
+const byCell={};
+BEANS.forEach(b=>{const key=b.r+'-'+b.k;(byCell[key]=byCell[key]||[]).push(b);});
+let mode='cons';
+function dotColor(b){return mode==='cons'?C[b.cons]:mode==='proc'?PC[b.proc]:(b.k<=3?'#6CA88E':b.k<=5?'#C9A24A':'#3A2A1D');}
+function render(){
+  document.querySelectorAll('.dot').forEach(e=>e.remove());
+  Object.values(byCell).forEach(list=>{
+    const n=list.length;
+    list.forEach((b,idx)=>{
+      const cx=OX+(b.k-1)*CW+CW/2, cy=OY+b.r*CH+CH/2;
+      const off=(idx-(n-1)/2)*20;
+      const d=document.createElement('div');d.className='dot';
+      d.style.left=(cx+off)+'px';d.style.top=cy+'px';d.style.background=dotColor(b);d.textContent=b.c;
+      d.title=b.c;stage.appendChild(d);
+    });
+  });
+  renderLegend();
+}
+function renderLegend(){
+  const lg=document.getElementById('legend');
+  let items=[];
+  if(mode==='cons')items=[['마젠타',C.magenta],['레드',C.red],['블루',C.blue],['오렌지',C.orange],['그린',C.green],['옐로우',C.yellow]];
+  else if(mode==='proc')items=[['워시드',PC.washed],['내추럴',PC.natural],['무산소/카보닉',PC.anaer],['블렌드/가향',PC.blend],['디카페인',PC.decaf],['기타(웻헐드)',PC.other]];
+  else items=[['Light 1-3','#6CA88E'],['Medium 4-5','#C9A24A'],['Dark 6-7','#3A2A1D']];
+  lg.innerHTML=items.map(i=>'<span class="lg"><span class="d" style="background:'+i[1]+'"></span>'+i[0]+'</span>').join('');
+}
+document.querySelectorAll('.tb').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tb').forEach(x=>x.classList.remove('on'));b.classList.add('on');mode=b.dataset.m;render();
+});
+render();
+
+// stats
+const band=k=>k<=3?0:k<=5?1:2;
+const bandCnt=[0,0,0];BEANS.forEach(b=>bandCnt[band(b.k)]++);
+const procCnt={};BEANS.forEach(b=>procCnt[b.proc]=(procCnt[b.proc]||0)+1);
+const consCnt={};BEANS.forEach(b=>consCnt[b.cons]=(consCnt[b.cons]||0)+1);
+const rowCnt=ROWS.map((row,i)=>BEANS.filter(b=>b.r===i).length);
+const T=BEANS.length;
+function bar(parts){return '<div class="bar">'+parts.map(p=>'<div style="flex:'+p[2]+';background:'+p[1]+'">'+p[0]+'</div>').join('')+'</div>';}
+document.getElementById('stats').innerHTML=
+ '<b>배전 밴드</b> (편향도)'+
+ bar([['Light '+bandCnt[0],'#6CA88E',bandCnt[0]||.01],['Med '+bandCnt[1],'#C9A24A',bandCnt[1]||.01],['Dark '+bandCnt[2],'#3A2A1D',bandCnt[2]||.01]])+
+ '<b>가공방법</b>'+
+ bar(Object.entries(procCnt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k+' '+v,PC[k],v]))+
+ '<b>의식취향</b>'+
+ bar(['magenta','red','blue','orange','green','yellow'].map(k=>[consCnt[k]||0,C[k],consCnt[k]||.01]))+
+ '<b style="display:block;margin-top:6px;">향미 행 분포</b>'+
+ '<div style="font-size:11.5px;color:#55504A;margin-top:4px;line-height:1.7;">'+ROWS.map((row,i)=>row.ko+' <b>'+rowCnt[i]+'</b>'+(rowCnt[i]===0?' ⚠':'')).join(' · ')+'</div>';
+
+document.getElementById('analysis').innerHTML=
+ '<b>1. 배전 편향 — 라이트로 강하게 쏠림.</b> Light 12 · Medium 6 · Dark 4 (55/27/18%). 스페셜티 정체성이 분포로 드러남. 다크 칸 대부분 비어 있음.<br><br>'+
+ '<b>2. 세 개의 군집.</b> ① 라이트-과일/플로럴(베리~플로럴, 배전 1-3)에 12종 밀집 ② 미디엄-너티(배전 4-5)에 5종 ③ 다크-초콜리티(배전 6-7)에 4종. 매트릭스가 대각선으로 채워짐(라이트=밝은 과일, 다크=초콜릿).<br><br>'+
+ '<b>3. 빈 구역 = 기회.</b> <span class="tag">말린 과일 0</span> 행이 완전히 비었고, 스위트슈가·그레인이 각 1종뿐. 라이트-너티, 다크-과일 칸도 공백. 가향/블렌딩으로 채울 여지.<br><br>'+
+ '<b>4. 가공 편향 — 워시드 과다.</b> 워시드 9 vs 무산소/카보닉 2. 의식취향을 가르는 핵심이 가공인데(특히 옐로우·마젠타=실험적 가공), 실험적 가공이 2종뿐이라 옐로우/마젠타 라인 확장 여지 큼. 허니는 아예 없음.<br><br>'+
+ '<b>5. 의식취향 — 라이트에 5색 겹침, 블루만 분리.</b> 색을 ‘의식취향’으로 보면 라이트 구역에 마젠타·레드·오렌지·그린·옐로우가 포개지고 블루만 너티-미디엄에 홀로. → 의식 구분은 위치가 아니라 가공으로 해야 함이 재확인됨.';
+</script>
+</body>
+</html>

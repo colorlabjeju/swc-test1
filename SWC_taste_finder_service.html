@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스테이위드커피 · 취향찾기</title>
+<style>
+  :root{--bg:#EFEBE3;--paper:#FBF9F4;--ink:#1E1B17;--sub:#8A8278;--line:#E2DCD0;--accent:#9A6B4F;--terra:#B5604B;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+       background:radial-gradient(circle at 30% 20%,#dcd6ca,#c4bdb0);min-height:100vh;
+       display:flex;align-items:center;justify-content:center;padding:24px;color:var(--ink);}
+  .phone{width:392px;height:830px;background:var(--bg);border-radius:44px;position:relative;overflow:hidden;
+         box-shadow:0 30px 80px rgba(0,0,0,.35),inset 0 0 0 10px #111,inset 0 0 0 13px #2a2a2a;}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:30px;background:#111;border-radius:0 0 18px 18px;z-index:50;}
+  .screen{position:absolute;inset:13px;border-radius:34px;overflow:hidden;background:var(--bg);}
+  .view{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;}
+  .view.active{display:flex;} .view::-webkit-scrollbar{display:none;}
+  .pad{padding:44px 22px 32px;}
+  .brand{font-size:10.5px;letter-spacing:2.5px;font-weight:800;color:var(--accent);}
+  h1{font-size:24px;font-weight:800;letter-spacing:-.5px;line-height:1.25;}
+  h2{font-size:19px;font-weight:800;letter-spacing:-.3px;}
+  .muted{color:var(--sub);font-size:13px;line-height:1.6;} .tiny{font-size:11px;color:var(--sub);}
+  .step{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--terra);}
+  .prog{display:flex;gap:4px;margin:12px 0 18px;}
+  .prog i{height:4px;flex:1;border-radius:2px;background:var(--line);}.prog i.on{background:var(--ink);}
+  .btn{display:block;width:100%;border:none;border-radius:16px;padding:15px;font-size:15px;font-weight:700;
+       background:var(--ink);color:#F6F3EC;cursor:pointer;transition:.15s;font-family:inherit;margin-top:10px;}
+  .btn:active{transform:scale(.98);} .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);}
+  .btn:disabled{opacity:.4;}
+  .opt{display:flex;align-items:center;gap:13px;border:1.5px solid var(--line);border-radius:16px;padding:15px;margin-bottom:10px;cursor:pointer;background:var(--paper);transition:.13s;}
+  .opt:active{transform:scale(.98);}.opt.sel{border-color:var(--ink);background:#fff;}
+  .opt .ic{width:40px;height:40px;border-radius:11px;flex:0 0 auto;}
+  .opt b{font-size:15px;}.opt span{font-size:11.5px;color:var(--sub);}
+  .chip{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;padding:9px 13px;font-size:13px;font-weight:600;cursor:pointer;background:var(--paper);transition:.12s;}
+  .chip.sel{background:var(--ink);color:#F6F3EC;border-color:var(--ink);}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;}
+  .bean{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:11px;cursor:pointer;background:#fff;transition:.13s;display:flex;gap:12px;align-items:center;}
+  .bean:active{transform:scale(.99);}.bean.sel{border-color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.1);}
+  .bean .sw{width:46px;height:46px;border-radius:12px;flex:0 0 auto;}
+  .bean .info{flex:1;min-width:0;}
+  .bean .role{font-size:9.5px;font-weight:800;color:#fff;padding:1px 7px;border-radius:5px;display:inline-block;margin-bottom:3px;}
+  .bean .code{font-size:15px;font-weight:800;}
+  .back{font-size:12px;color:var(--sub);font-weight:700;cursor:pointer;}
+  .reveal{width:160px;height:160px;border-radius:32px;margin:14px auto;box-shadow:0 16px 44px rgba(0,0,0,.2);}
+  .layer{border-radius:14px;padding:14px;margin-bottom:11px;}
+  .tag{display:inline-block;font-size:10px;font-weight:700;background:#EDE7DB;border-radius:6px;padding:2px 8px;margin:2px 3px 2px 0;}
+  .palette{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;}
+  .palette .p{aspect-ratio:1;border-radius:12px;display:flex;align-items:flex-end;padding:6px;font-size:8.5px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);}
+  .empty{aspect-ratio:1;border-radius:12px;border:1.5px dashed var(--line);}
+  .toast{position:absolute;left:50%;bottom:30px;transform:translateX(-50%) translateY(15px);background:var(--ink);color:#F6F3EC;padding:11px 18px;border-radius:12px;font-size:12.5px;font-weight:600;opacity:0;transition:.3s;z-index:60;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0 10px;}
+  textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;font-family:inherit;font-size:13px;min-height:60px;background:var(--paper);resize:none;color:var(--ink);}
+  .palette .p{cursor:pointer;position:relative;transition:.13s;}.palette .p:active{transform:scale(.95);}
+  .palette .p.tasted{box-shadow:0 0 0 2px #fff,0 0 0 4px #1f4a3d;}
+  .rbtn{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 6px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:.12s;}
+  .rbtn.on{background:#1f4a3d;color:#fff;border-color:#1f4a3d;}
+  .repsec{margin-bottom:15px;} .repbar{display:flex;height:11px;border-radius:6px;overflow:hidden;margin:6px 0;}
+  .repttl{font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.5px;margin-bottom:3px;}
+</style>
+</head>
+<body>
+<div class="phone"><div class="notch"></div><div class="screen">
+
+  <!-- INTRO -->
+  <div class="view active" id="v-intro">
+    <div class="pad" style="height:100%;display:flex;flex-direction:column;justify-content:center;text-align:center;">
+      <div class="brand" style="margin-bottom:26px;">STAY WITH COFFEE</div>
+      <div id="introPal" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 auto 30px;width:230px;"></div>
+      <h1>나의 커피 컬러 찾기</h1>
+      <p class="muted" style="margin:14px 8px 30px;">몇 가지 질문으로 취향에 맞는 커피를 제안하고, 그 커피의 ‘컬러’로 당신의 취향을 설명해 드려요.</p>
+      <button class="btn" onclick="go('v-q1a')">시작하기</button>
+      <button class="btn ghost" style="margin-top:10px;" onclick="renderArchive();go('v-archive')">내 기록 보기</button>
+      <p class="tiny" style="margin-top:14px;">정답을 맞히는 게 아니라 ‘출발 컬러’를 찾는 과정이에요.</p>
+    </div>
+  </div>
+
+  <!-- Q1a 첫인상 -->
+  <div class="view" id="v-q1a">
+    <div class="pad">
+      <span class="back" onclick="go('v-intro')">‹ 처음</span>
+      <p class="step" style="margin-top:14px;">STEP 1 · 커피취향</p>
+      <div class="prog"><i class="on"></i><i></i><i></i></div>
+      <h2 style="margin-bottom:4px;">가장 선호하는 ‘첫인상’은?</h2>
+      <p class="muted" style="margin-bottom:16px;">직관적으로 끌리는 결을 골라주세요.</p>
+      <div id="q1aOpts"></div>
+    </div>
+  </div>
+
+  <!-- Q1b 향미 -->
+  <div class="view" id="v-q1b">
+    <div class="pad">
+      <span class="back" onclick="go('v-q1a')">‹ 첫인상</span>
+      <p class="step" style="margin-top:14px;">STEP 1 · 커피취향</p>
+      <div class="prog"><i class="on"></i><i></i><i></i></div>
+      <h2 style="margin-bottom:4px;">떠오르는 선호 향미는?</h2>
+      <p class="muted" id="q1bDesc" style="margin-bottom:16px;"></p>
+      <div id="q1bOpts"></div>
+    </div>
+  </div>
+
+  <!-- Q2 의식 -->
+  <div class="view" id="v-q2">
+    <div class="pad">
+      <span class="back" onclick="go('v-q1b')">‹ 뒤로</span>
+      <p class="step" style="margin-top:14px;">STEP 2 · 의식·문화취향</p>
+      <div class="prog"><i class="on"></i><i class="on"></i><i></i></div>
+      <h2 style="margin-bottom:4px;">지금의 나를 표현하는 단어</h2>
+      <p class="muted" style="margin-bottom:14px;">끌리는 단어를 3개 이상 골라주세요.</p>
+      <div id="q2Words" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px;"></div>
+      <button class="btn" id="q2Go" onclick="finishQ2()" disabled>다음</button>
+    </div>
+  </div>
+
+  <!-- Q3 기질 -->
+  <div class="view" id="v-q3">
+    <div class="pad">
+      <span class="back" onclick="go('v-q2')">‹ 뒤로</span>
+      <p class="step" style="margin-top:14px;">STEP 3 · 기질 <span style="color:var(--sub)">(재미로)</span></p>
+      <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+      <h2 style="margin-bottom:4px;">타고난 ‘이게 나’인 단어</h2>
+      <p class="muted" style="margin-bottom:14px;">어릴 때부터 쭉 있어온 기질을 3개 이상.</p>
+      <div id="q3Words" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px;"></div>
+      <button class="btn" id="q3Go" onclick="finishQ3()" disabled>내 커피 제안 받기</button>
+    </div>
+  </div>
+
+  <!-- MATCH 4지선다 -->
+  <div class="view" id="v-match">
+    <div class="pad">
+      <span class="back" onclick="go('v-q3')">‹ 설문 수정 (이전 답 유지)</span>
+      <p class="step" style="margin-top:14px;">제안 · 4가지 중 한 잔</p>
+      <h2 style="margin:6px 0 4px;">당신을 위한 네 갈래</h2>
+      <p class="muted" style="margin-bottom:16px;">미각이 고른 ‘메인’, 가치·기질이 비춘 ‘또 다른 나’, 그리고 ‘의외의 한 잔’. 끌리는 걸 골라보세요.</p>
+      <div id="matchList"></div>
+    </div>
+  </div>
+
+  <!-- COLOR 설명 -->
+  <div class="view" id="v-color">
+    <div class="pad">
+      <span class="back" onclick="go('v-match')">‹ 다시 고르기</span>
+      <p class="step" style="margin-top:14px;">당신의 커피 컬러</p>
+      <div id="reveal" class="reveal"></div>
+      <h2 id="cName" style="text-align:center;"></h2>
+      <p class="tiny" id="cMeta" style="text-align:center;margin:6px 0 18px;"></p>
+
+      <div class="layer" id="layerSense" style="background:var(--paper);border:1px solid var(--line);">
+        <p class="tiny" style="font-weight:800;color:var(--accent);letter-spacing:1px;margin-bottom:6px;">감각 — 이 색이 곧 맛</p>
+        <p class="muted" id="cSense" style="font-size:12.5px;"></p>
+      </div>
+      <div class="layer" style="background:var(--ink);color:#F6F3EC;">
+        <p class="tiny" style="color:#bbb;font-weight:800;letter-spacing:1px;margin-bottom:6px;">의미 — 왜 당신에게</p>
+        <p id="cMeaning" style="font-size:13px;line-height:1.55;"></p>
+      </div>
+      <div class="card" style="margin-bottom:8px;">
+        <p class="tiny" style="margin-bottom:6px;">함께 보기 (정밀 정보)</p>
+        <div id="cTags"></div>
+      </div>
+      <button class="btn" onclick="saveBean()">⬡ 내 컬러 팔레트에 저장</button>
+      <button class="btn ghost" onclick="reset()">처음부터 다시</button>
+    </div>
+  </div>
+
+  <!-- ARCHIVE -->
+  <div class="view" id="v-archive">
+    <div class="pad">
+      <span class="back" onclick="go('v-intro')">‹ 처음</span>
+      <div class="brand" style="text-align:left;margin-top:12px;">MY COLOR PALETTE</div>
+      <h2 style="margin:6px 0 4px;">나의 테이스팅 팔레트</h2>
+      <p class="muted" style="margin-bottom:18px;">마음에 든 커피의 컬러가 모여요. 마실수록 정교해집니다.</p>
+      <div class="palette" id="palette"></div>
+      <p class="tiny" style="margin-top:10px;text-align:center;">컬러를 탭하면 상세 보기 · 시음 기록을 남길 수 있어요.</p>
+      <div id="paletteHint" class="tiny" style="margin-top:10px;line-height:1.5;"></div>
+      <button class="btn" id="reportBtn" style="margin-top:18px;" onclick="genReport()" disabled>⬡ 인사이트 보고서 받기</button>
+      <button class="btn ghost" style="margin-top:10px;" onclick="reset()">또 다른 컬러 찾기</button>
+    </div>
+  </div>
+
+  <!-- DETAIL + 시음 기록 -->
+  <div class="view" id="v-detail">
+    <div class="pad">
+      <span class="back" onclick="go('v-archive')">‹ 팔레트</span>
+      <div id="dReveal" class="reveal" style="width:120px;height:120px;border-radius:26px;margin-top:14px;"></div>
+      <h2 id="dName" style="text-align:center;"></h2>
+      <p class="tiny" id="dMeta" style="text-align:center;margin:6px 0 14px;"></p>
+      <div class="card" style="margin-bottom:12px;"><p class="muted" id="dNote" style="font-size:12.5px;"></p></div>
+      <div class="card">
+        <p class="tiny" style="font-weight:800;margin-bottom:10px;">시음 기록 — 실제로 마셔보니?</p>
+        <div id="dRate" style="display:flex;gap:7px;margin-bottom:14px;"></div>
+        <p class="tiny" style="margin-bottom:2px;">산미 <span id="vAcid"></span></p><input type="range" id="dAcid" min="1" max="5" value="3" oninput="document.getElementById('vAcid').textContent='■'.repeat(this.value)">
+        <p class="tiny" style="margin-bottom:2px;">단맛 <span id="vSweet"></span></p><input type="range" id="dSweet" min="1" max="5" value="3" oninput="document.getElementById('vSweet').textContent='■'.repeat(this.value)">
+        <p class="tiny" style="margin-bottom:2px;">바디 <span id="vBody"></span></p><input type="range" id="dBody" min="1" max="5" value="3" oninput="document.getElementById('vBody').textContent='■'.repeat(this.value)">
+        <p class="tiny" style="margin:6px 0 4px;">감각·경험 메모</p>
+        <textarea id="dMemo" placeholder="실제로 느낀 향미, 분위기, 기억을 남겨보세요"></textarea>
+        <button class="btn" style="margin-top:12px;" onclick="saveTasting()">시음 기록 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSIGHT REPORT -->
+  <div class="view" id="v-report">
+    <div class="pad">
+      <span class="back" onclick="go('v-archive')">‹ 팔레트</span>
+      <div class="brand" style="text-align:left;margin-top:12px;">INSIGHT REPORT</div>
+      <h2 style="margin:4px 0 14px;">나의 취향 인사이트</h2>
+      <div id="reportBody"></div>
+      <button class="btn ghost" style="margin-top:16px;" onclick="go('v-archive')">팔레트로</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div></div>
+<script>
+/* ---------- color system v2 ---------- */
+const Lc=[86,77,67,55,44,34,25], Sc=[32,48,62,55,47,40,33];
+const HUE={stone:348,floral:320,dried:18,tropical:34,citrus:74,berry:274,sugar:46,nutty:26,grain:92,choco:22};
+function colorOf(b){
+  const r=b.roast; const h=b.jeju?33:HUE[b.fkey]; // 가향=주황 표현색
+  return 'hsl('+h+','+Sc[r-1]+'%,'+Lc[r-1]+'%)';
+}
+function roastDesc(r){return r<=2?'라이트 · 틴트(투명·섬세한 결)':r===3?'라이트 · 비비드(향이 가장 선명)':r<=5?'미디엄(균형)':'다크 · 셰이드(둥글고 묵직)';}
+const FKO={stone:'스톤프루트',floral:'플로럴',dried:'말린 과일',tropical:'트로피컬',citrus:'시트러스(감귤)',berry:'베리/그레이프',sugar:'스위트 슈가',nutty:'너티',grain:'그레인',choco:'초콜리티'};
+const CONS={magenta:{nm:'마젠타',c:'#B23A8E',v:'자연·신비·예술'},red:{nm:'레드',c:'#C0392B',v:'열정·강렬·모험'},blue:{nm:'블루',c:'#2C5F9E',v:'질서·안정·검증'},orange:{nm:'오렌지',c:'#E0822E',v:'이성·정밀·성취'},green:{nm:'그린',c:'#4E9A52',v:'배려·다양성·소통'},yellow:{nm:'옐로우',c:'#C9A41E',v:'통합·초월·창발'}};
+
+/* ---------- 22 coffees ---------- */
+const COFFEE={
+ 'S2':{name:'뮤즈 텐저린 블렌딩',fkey:'citrus',roast:1,note:'제주 천혜향의 상큼함과 베리의 스윗함',proc:'블렌드/가향',cons:'green',country:'제주(블렌드)',jeju:1},
+ 'S1':{name:'탐라도다 에필로그',fkey:'floral',roast:1,note:'은은한 꽃향기와 맑고 깨끗함',proc:'블렌드',cons:'green',country:'제주(블렌드)'},
+ 'E3':{name:'에티오피아 아리차 내추럴',fkey:'berry',roast:2,note:'베리의 산미와 캔디 같은 달콤함 (복숭아·살구·자스민·만다린)',proc:'내추럴',cons:'magenta',country:'에티오피아'},
+ 'S3':{name:'자청비의 농원 블렌딩',fkey:'stone',roast:2,note:'베리와 핵과일의 복합 향미, 진득한 과일 단맛',proc:'블렌드',cons:'magenta',country:'블렌드'},
+ 'E3-0':{name:'에티오피아 디카페인',fkey:'stone',roast:2,note:'화사한 베리 향과 농익은 핵과일의 진한 단맛',proc:'디카페인',cons:'orange',country:'에티오피아'},
+ 'I7':{name:'인도네시아 만델링',fkey:'choco',roast:6,note:'중후한 개성과 깊은 내면을 닮은 원초적 흙향',proc:'웻헐드',cons:'yellow',country:'인도네시아'},
+ 'S7':{name:'곶자왈의 심연 블렌드',fkey:'grain',roast:6,note:'숲의 원시림을 닮은 스모키하고 강렬한 바디감',proc:'블렌드',cons:'magenta',country:'블렌드'},
+ 'K7':{name:'케냐 니에리 레드마운틴',fkey:'choco',roast:6,note:'초콜릿과 흑당의 쌉쌀하면서도 달콤한 여운',proc:'워시드',cons:'red',country:'케냐'},
+ 'B5':{name:'브라질 산타이네스',fkey:'nutty',roast:4,note:'구운 캐슈넛의 직관적 고소함과 부드러운 텍스처',proc:'내추럴',cons:'blue',country:'브라질'},
+ 'G4':{name:'과테말라 와이칸',fkey:'nutty',roast:4,note:'땅콩 버터의 단맛과 질서 정연한 편안함',proc:'워시드',cons:'blue',country:'과테말라'},
+ 'S4':{name:'스테이위드피스 블렌드',fkey:'nutty',roast:4,note:'꽃·견과류·초콜릿의 완벽한 조화와 부드러운 여운',proc:'블렌드',cons:'yellow',country:'블렌드'},
+ 'C5-0':{name:'콜롬비아 디카페인',fkey:'nutty',roast:4,note:'고소한 견과류와 진한 단맛 여운',proc:'디카페인',cons:'orange',country:'콜롬비아'},
+ 'E2':{name:'에티오피아 구지 카보닉',fkey:'berry',roast:1,note:'샴페인 같은 환상적 풍미와 독특한 경험',proc:'카보닉',cons:'magenta',country:'에티오피아'},
+ 'K3':{name:'케냐 엠부 쿠시엔다 AA',fkey:'citrus',roast:2,note:'강렬하고 파워풀한 산미와 에너지',proc:'워시드',cons:'red',country:'케냐'},
+ 'CR4-1':{name:'코스타리카 오르티즈',fkey:'nutty',roast:4,note:'깊은 고소함과 안정적 품질',proc:'워시드',cons:'blue',country:'코스타리카'},
+ 'C1':{name:'콜롬비아 핑크버본',fkey:'floral',roast:2,note:'완벽한 클린컵과 최고급 가치의 성취감',proc:'워시드',cons:'orange',country:'콜롬비아'},
+ 'G2':{name:'과테말라 소코로 게이샤',fkey:'tropical',roast:1,note:'다양성을 바탕으로 한 좋은 밸런스',proc:'워시드',cons:'green',country:'과테말라'},
+ 'C2':{name:'콜롬비아 캄포 에르모소',fkey:'tropical',roast:1,note:'무산소 발효의 실험적이고 창의적인 지평',proc:'무산소',cons:'yellow',country:'콜롬비아'},
+ 'E3-1':{name:'에티오피아 아라차 워시드',fkey:'floral',roast:2,note:'강한 캐릭터와 확실한 카페인, 개성 강한 한 잔',proc:'워시드',cons:'red',country:'에티오피아'},
+ 'CR4':{name:'코스타리카 따라주',fkey:'nutty',roast:5,note:'호두·밀크초콜릿의 편안하고 고급스러운 단맛',proc:'워시드',cons:'blue',country:'코스타리카'},
+ 'E1':{name:'에티오피아 코케 워시드',fkey:'citrus',roast:1,note:'자스민·레몬청의 향긋하고 다채로운 향미',proc:'워시드',cons:'green',country:'에티오피아'},
+ 'C7':{name:'콜롬비아 카우카 워시드',fkey:'choco',roast:6,note:'다크초콜릿·와인 뉘앙스의 깊은 여운과 복합 바디',proc:'워시드',cons:'yellow',country:'콜롬비아'},
+};
+function bean(code){const b=Object.assign({code:code},COFFEE[code]);return b;}
+
+/* ---------- survey data ---------- */
+const FIRST=[
+ {k:'acidity',label:'화사한 산미',desc:'밝고 생동감 넘치는 결',color:'#C2623E',flavors:[
+   {n:'🍋 시트러스 (상큼함)',code:'S2'},{n:'🌸 꽃 (은은함)',code:'S1'},{n:'🍓 베리 (새콤달콤)',code:'E3'},{n:'🍑 핵과일 (부드러운 산미)',code:'S3'},{n:'베리+핵과일 · 디카페인',code:'E3-0'}]},
+ {k:'body',label:'묵직한 바디감',desc:'중후하고 깊은 결',color:'#3A2A1D',flavors:[
+   {n:'🪵 흙·나무·다크초콜릿',code:'I7'},{n:'🌿 허브·스파이시 (스모키)',code:'S7'},{n:'🍯 카카오 스위트',code:'K7'}]},
+ {k:'nutty',label:'고소·구수한 향미',desc:'편안하고 친숙한 결',color:'#7C6549',flavors:[
+   {n:'🥜 견과류 (캐슈넛·크리미)',code:'B5'},{n:'🧈 카라멜·브라운슈가',code:'G4'},{n:'🥛 밀크 초콜릿',code:'S4'},{n:'🌾 땅콩+물엿 · 디카페인',code:'C5-0'}]},
+];
+const Q2GROUPS=[
+ {k:'magenta',words:['생존','자연','야성','행운'],coffee:'E2'},
+ {k:'red',words:['운동','외모','열정(끼)','호기심'],coffee:'K3'},
+ {k:'blue',words:['정리','절제','성실','정직'],coffee:'CR4-1'},
+ {k:'orange',words:['분석','실용','실력','이성'],coffee:'C1'},
+ {k:'green',words:['생태','다양성','소통','나눔'],coffee:'G2'},
+ {k:'yellow',words:['자율','통찰','균형','창발'],coffee:'C2'},
+];
+const Q3GROUPS=[
+ {k:'fire',words:['열정','용기','탐구','모험','승부욕','자존심','불꽃'],energy:'행동파',coffee:'E3-1'},
+ {k:'earth',words:['안정','지속','감각','인내','실행','소유욕','신중함'],energy:'감각파',coffee:'CR4'},
+ {k:'air',words:['소통','호기심','적응','관계','매너','사교성','위트'],energy:'소통파',coffee:'E1'},
+ {k:'water',words:['감정','신비','보호','상상','애착','포근함','예술적 영감'],energy:'몰입파',coffee:'C7'},
+];
+
+let S={first:null,q1:null,q2:null,q3:null,match:[],chosen:null,saved:[]};
+function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));const v=document.getElementById(id);v.classList.add('active');v.scrollTop=0;}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1700);}
+
+/* intro palette */
+document.getElementById('introPal').innerHTML=Object.values(CONS).map(c=>'<div style="aspect-ratio:1;border-radius:9px;background:'+c.c+'"></div>').join('');
+
+/* Q1a */
+function renderQ1a(){
+  document.getElementById('q1aOpts').innerHTML=FIRST.map((f,i)=>
+   '<div class="opt'+(S.first&&S.first.k===f.k?' sel':'')+'" onclick="pickFirst('+i+')"><div class="ic" style="background:'+f.color+'"></div><div><b>'+f.label+'</b><br><span>'+f.desc+'</span></div></div>').join('');
+}
+function pickFirst(i){S.first=FIRST[i];renderQ1b();go('v-q1b');}
+function renderQ1b(){
+  document.getElementById('q1bDesc').textContent=S.first.label+' — 끌리는 향미 하나를 고르세요.';
+  document.getElementById('q1bOpts').innerHTML=S.first.flavors.map(f=>{
+    const b=bean(f.code);
+    return '<div class="opt'+(S.q1===f.code?' sel':'')+'" onclick="pickFlavor(\''+f.code+'\')"><div class="ic" style="background:'+colorOf(b)+'"></div><div><b>'+f.n+'</b><br><span>'+b.name+'</span></div></div>';
+  }).join('');
+}
+function pickFlavor(code){S.q1=code;renderQ2();go('v-q2');}
+
+/* Q2 */
+let q2pick=new Set(),q2pool=null;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function renderQ2(){
+  if(!q2pool){q2pool=[];Q2GROUPS.forEach(g=>g.words.forEach(w=>q2pool.push(w)));shuffle(q2pool);}
+  document.getElementById('q2Words').innerHTML=q2pool.map(w=>'<div class="chip'+(q2pick.has(w)?' sel':'')+'" onclick="tog2(\''+w+'\')">'+w+'</div>').join('');
+  document.getElementById('q2Go').disabled=q2pick.size<3;
+}
+function tog2(w){q2pick.has(w)?q2pick.delete(w):q2pick.add(w);renderQ2();}
+function finishQ2(){
+  if(q2pick.size<3)return;
+  let best=Q2GROUPS[0],bc=-1;Q2GROUPS.forEach(g=>{const c=g.words.filter(w=>q2pick.has(w)).length;if(c>bc){bc=c;best=g;}});
+  S.q2=best;renderQ3();go('v-q3');
+}
+
+/* Q3 */
+let q3pick=new Set(),q3pool=null;
+function renderQ3(){
+  if(!q3pool){q3pool=[];Q3GROUPS.forEach(g=>g.words.forEach(w=>q3pool.push(w)));shuffle(q3pool);}
+  document.getElementById('q3Words').innerHTML=q3pool.map(w=>'<div class="chip'+(q3pick.has(w)?' sel':'')+'" onclick="tog3(\''+w+'\')">'+w+'</div>').join('');
+  document.getElementById('q3Go').disabled=q3pick.size<3;
+}
+function tog3(w){q3pick.has(w)?q3pick.delete(w):q3pick.add(w);renderQ3();}
+function finishQ3(){
+  if(q3pick.size<3)return;
+  let best=Q3GROUPS[0],bc=-1;Q3GROUPS.forEach(g=>{const c=g.words.filter(w=>q3pick.has(w)).length;if(c>bc){bc=c;best=g;}});
+  S.q3=best;buildMatch();go('v-match');
+}
+
+/* MATCH — 메인(Q1)+의식(Q2)+기질(Q3)+다양성 */
+function buildMatch(){
+  const picks=[];
+  const add=(code,role,rc)=>{if(code&&!picks.find(p=>p.code===code))picks.push({code,role,rc});};
+  add(S.q1,'미각이 고른 메인','#1E1B17');
+  add(S.q2.coffee,'가치가 비춘 또 다른 나 ('+CONS[S.q2.k].nm+')',CONS[S.q2.k].c);
+  add(S.q3.coffee,'기질이 비춘 또 다른 나 ('+S.q3.energy+')','#9A6B4F');
+  // diversity: farthest flavor/roast from main, not already picked
+  const main=bean(S.q1);
+  const rest=Object.keys(COFFEE).filter(c=>!picks.find(p=>p.code===c));
+  let div=rest[0],best=-1;
+  rest.forEach(c=>{const b=COFFEE[c];const d=(b.fkey===main.fkey?0:1)+Math.abs(b.roast-main.roast)/6;if(d>best){best=d;div=c;}});
+  add(div,'의외의 한 잔 (다양성)','#B5604B');
+  S.match=picks.slice(0,4);
+  document.getElementById('matchList').innerHTML=S.match.map(p=>{
+    const b=bean(p.code);
+    return '<div class="bean" onclick="choose(\''+p.code+'\')"><div class="sw" style="background:'+colorOf(b)+'"></div>'+
+      '<div class="info"><span class="role" style="background:'+p.rc+'">'+p.role+'</span><br>'+
+      '<span class="code">'+b.code+'</span> <span class="tiny">'+b.name+'</span><br>'+
+      '<span class="tiny">'+b.note+'</span></div></div>';
+  }).join('');
+}
+function choose(code){S.chosen=bean(code);renderColor();go('v-color');}
+
+/* COLOR explanation */
+function renderColor(){
+  const b=S.chosen;
+  document.getElementById('reveal').style.background=colorOf(b);
+  document.getElementById('cName').textContent=b.code+' · '+b.name;
+  document.getElementById('cMeta').textContent=FKO[b.fkey]+' · '+roastDesc(b.roast).split(' · ')[0]+(b.jeju?' · 가향(제주)':'');
+  document.getElementById('cSense').innerHTML='이 컬러는 <b>'+FKO[b.fkey]+'</b> 향미를 <b>'+roastDesc(b.roast)+'</b>로 표현한 색이에요.'+
+    (b.jeju?' <br><span style="color:var(--terra)">※ 제주 감귤 가향이라 시트러스 분류 대신 과일 실제색(주황)으로 보여드려요.</span>':'')+
+    '<br><span class="tiny">색상=향미, 밝기=배전. 밝을수록 섬세·투명, 어두울수록 둥글고 묵직.</span>';
+  document.getElementById('cMeaning').innerHTML='“'+b.note+'”<br><br><b>'+CONS[b.cons].nm+'</b> 가치('+CONS[b.cons].v+')와 <b>'+b.proc+'</b> 가공의 이야기를 담은 한 잔. 당신의 선택과 맞닿아 있어요.';
+  document.getElementById('cTags').innerHTML=['코드 '+b.code,'원산지 '+b.country,'가공 '+b.proc,'향미 '+FKO[b.fkey],'배전 '+(b.roast<=2?'라이트':b.roast<=5?'미디엄':'다크')].map(t=>'<span class="tag">'+t+'</span>').join('');
+}
+
+/* archive */
+function saveBean(){
+  if(S.saved.find(s=>s.code===S.chosen.code)){toast('이미 저장된 컬러예요');}
+  else{S.saved.push(S.chosen);toast('내 컬러 팔레트에 저장했어요 ⬡');}
+  renderArchive();go('v-archive');
+}
+function renderArchive(){
+  const pal=document.getElementById('palette');
+  pal.innerHTML=S.saved.map(b=>'<div class="p'+(b.tasting&&b.tasting.rating?' tasted':'')+'" style="background:'+colorOf(b)+'" onclick="openDetail(\''+b.code+'\')">'+b.code+'</div>').join('')+
+    Array.from({length:Math.max(0,Math.max(8,Math.ceil((S.saved.length+1)/4)*4)-S.saved.length)},()=>'<div class="empty"></div>').join('');
+  document.getElementById('reportBtn').disabled=S.saved.length<2;
+  const hint=document.getElementById('paletteHint');
+  if(!S.saved.length){hint.innerHTML='아직 저장한 컬러가 없어요. <b>진단을 시작</b>해 첫 커피 컬러를 찾아보세요.';return;}
+  const fc={};S.saved.forEach(b=>fc[b.fkey]=(fc[b.fkey]||0)+1);
+  const top=Object.entries(fc).sort((a,b)=>b[1]-a[1])[0][0];
+  const tasted=S.saved.filter(b=>b.tasting&&b.tasting.rating).length;
+  hint.innerHTML='지금까지 <b>'+FKO[top]+'</b> 계열을 자주 고르셨어요. 시음 기록 '+tasted+'종. <span style="color:var(--terra)">(테두리 있는 컬러 = 시음 기록 완료)</span>';
+}
+
+/* ---------- DETAIL + 시음 기록 ---------- */
+let detailCode=null, rateVal=null;
+function openDetail(code){
+  detailCode=code;
+  const b=S.saved.find(s=>s.code===code)||bean(code);
+  document.getElementById('dReveal').style.background=colorOf(b);
+  document.getElementById('dName').textContent=b.code+' · '+b.name;
+  document.getElementById('dMeta').textContent=FKO[b.fkey]+' · '+(b.roast<=2?'라이트':b.roast<=5?'미디엄':'다크')+' · '+b.country;
+  document.getElementById('dNote').innerHTML='“'+b.note+'”<div style="margin-top:8px;">'+['가공 '+b.proc,CONS[b.cons].nm+' 가치',roastDesc(b.roast).split(' · ')[0]].map(t=>'<span class="tag">'+t+'</span>').join('')+'</div>';
+  const t=(b.tasting)||{};
+  renderRate(t.rating);
+  ['Acid','Sweet','Body'].forEach((s,i)=>{const key=['acidity','sweet','body'][i];const el=document.getElementById('d'+s);el.value=t[key]||3;el.dispatchEvent(new Event('input'));});
+  document.getElementById('dMemo').value=t.memo||'';
+  go('v-detail');
+}
+function renderRate(v){rateVal=v||null;const opts=[['up','👍 좋았어요'],['mid','😐 보통'],['down','👎 아쉬워요']];
+  document.getElementById('dRate').innerHTML=opts.map(o=>'<button class="rbtn'+(rateVal===o[0]?' on':'')+'" onclick="setRate(\''+o[0]+'\')">'+o[1]+'</button>').join('');}
+function setRate(v){renderRate(v);}
+function saveTasting(){
+  const b=S.saved.find(s=>s.code===detailCode);
+  if(!b){toast('먼저 팔레트에 저장된 커피여야 해요');return;}
+  b.tasting={rating:rateVal,acidity:+document.getElementById('dAcid').value,sweet:+document.getElementById('dSweet').value,body:+document.getElementById('dBody').value,memo:document.getElementById('dMemo').value.trim()};
+  toast('시음 기록을 저장했어요 ✎');renderArchive();go('v-archive');
+}
+
+/* ---------- INSIGHT REPORT ---------- */
+function midColor(fkey){return 'hsl('+HUE[fkey]+',55%,52%)';}
+function genReport(){
+  const n=S.saved.length; if(n<2){toast('컬러를 2개 이상 저장해 주세요');return;}
+  const fc={},pc={},cc={};let rsum=0;
+  S.saved.forEach(b=>{fc[b.fkey]=(fc[b.fkey]||0)+1;pc[b.proc]=(pc[b.proc]||0)+1;cc[b.cons]=(cc[b.cons]||0)+1;rsum+=b.roast;});
+  const topF=Object.entries(fc).sort((a,b)=>b[1]-a[1])[0][0];
+  const avgR=rsum/n, band=avgR<=2.5?'라이트':avgR<=5?'미디엄':'다크';
+  const tasted=S.saved.filter(b=>b.tasting&&b.tasting.rating);
+  const liked=tasted.filter(b=>b.tasting.rating==='up');
+  let conv;
+  if(!tasted.length){conv='아직 시음 기록이 없어요. 팔레트에서 컬러를 눌러 시음 평가를 남기면 <b>예측 vs 실제</b>를 비교해 드려요.';}
+  else{const alignedLiked=liked.filter(b=>b.fkey===topF).length;
+    conv='시음 '+tasted.length+'종 중 <b>'+liked.length+'종</b>이 ‘좋았어요’. '+
+      (liked.length&&alignedLiked>=Math.ceil(liked.length/2)?'주력 컬러('+FKO[topF]+')와 실제 입맛이 <b>잘 맞아요(수렴 ↑)</b>.':'예측과 다른 컬러도 즐기시네요 — <b>새로운 발견</b>이에요.');}
+  const allF=['stone','floral','dried','tropical','citrus','berry','sugar','nutty','grain','choco'];
+  const missing=allF.filter(f=>!fc[f]);
+  let recCode=null;
+  if(missing.length){for(const code in COFFEE){if(missing.includes(COFFEE[code].fkey)&&!S.saved.find(s=>s.code===code)){recCode=code;break;}}}
+  const fbar=Object.entries(fc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div style="flex:'+v+';background:'+midColor(k)+'" title="'+FKO[k]+'"></div>').join('');
+  const cbar=Object.entries(cc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div style="flex:'+v+';background:'+CONS[k].c+'"></div>').join('');
+  document.getElementById('reportBody').innerHTML=
+   '<div class="repsec"><div class="repttl">취향 요약</div><p class="muted" style="font-size:12.5px;">총 <b>'+n+'종</b> 저장 · 시음 <b>'+tasted.length+'종</b>. 주로 <b>'+FKO[topF]+'</b> 계열의 <b>'+band+'</b> 배전을 선호하세요.</p></div>'+
+   '<div class="repsec"><div class="repttl">향미 분포</div><div class="repbar">'+fbar+'</div><p class="tiny">'+Object.entries(fc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>FKO[k]+' '+v).join(' · ')+'</p></div>'+
+   '<div class="repsec"><div class="repttl">의식취향 분포</div><div class="repbar">'+cbar+'</div><p class="tiny">'+Object.entries(cc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>CONS[k].nm+' '+v).join(' · ')+'</p></div>'+
+   '<div class="repsec"><div class="repttl">가공 분포</div><p class="tiny">'+Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(' · ')+'</p></div>'+
+   '<div class="repsec" style="background:var(--ink);color:#F6F3EC;border-radius:14px;padding:14px;"><div class="repttl" style="color:#bbb;">예측 vs 실제 (캘리브레이션)</div><p style="font-size:12.5px;line-height:1.55;">'+conv+'</p></div>'+
+   '<div class="repsec"><div class="repttl">다음 추천 — 아직 안 가본 컬러</div>'+
+     (missing.length?('<p class="muted" style="font-size:12.5px;">'+missing.map(f=>FKO[f]).join(' · ')+' 계열이 비어 있어요.'+(recCode?' 예를 들어 <b>'+recCode+' '+COFFEE[recCode].name+'</b> 어떠세요?':'')+'</p>'):'<p class="muted" style="font-size:12.5px;">거의 모든 컬러를 탐험하셨어요! 🎉</p>')+
+   '</div>';
+  go('v-report');
+}
+
+function reset(){S={first:null,q1:null,q2:null,q3:null,match:[],chosen:null,saved:S.saved};q2pick=new Set();q3pick=new Set();q2pool=null;q3pool=null;renderQ1a();go('v-intro');}
+renderQ1a();
+</script>
+</body>
+</html>
